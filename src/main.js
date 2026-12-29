@@ -27,6 +27,7 @@ const interactLabel = document.getElementById('interact-label');
 const dialogueBox = document.getElementById('dialogue-box');
 const dialogueSpeaker = document.getElementById('dialogue-speaker');
 const dialogueText = document.getElementById('dialogue-text');
+const dialogueCloseBtn = document.getElementById('dialogue-close-btn');
 const toastEl = document.getElementById('toast');
 const minimapCanvas = document.getElementById('minimap');
 const mapModal = document.getElementById('map-modal');
@@ -237,6 +238,19 @@ function closeDialogue() {
   dialogueBox.classList.add('hidden');
   dialogueOpen = false;
 }
+
+dialogueCloseBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  closeDialogue();
+});
+
+// Close map & chess modals when tapping the dark backdrop
+mapModal.addEventListener('click', (e) => {
+  if (e.target === mapModal) toggleMap(false);
+});
+document.getElementById('chess-modal')?.addEventListener('click', (e) => {
+  if (e.target.id === 'chess-modal') chessUI.close();
+});
 
 // ===== FLOOR SWITCHER UI =====
 function updateFloorSwitcher() {
