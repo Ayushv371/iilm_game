@@ -103,6 +103,8 @@ let activeWorld = campus;
 let currentSceneKey = 'campus';
 let activeBuilding = null;
 let activeFloorIdx = 0;
+let drivingThar = false;
+let tharSpeed = 0;
 
 function getOrBuildInterior(building, floorIdx) {
   const key = `${building.id}_${floorIdx}`;
@@ -435,6 +437,15 @@ window.addEventListener('keydown', (e) => {
     sound.playJump();
   }
   if (code === 'KeyE') {
+    if (drivingThar) {
+      drivingThar = false;
+      tharSpeed = 0;
+      playerMesh.root.visible = true;
+      player.x = campus.animated.thar.position.x - 3;
+      player.z = campus.animated.thar.position.z;
+      showToast('Exited THAR');
+      return;
+    }
     if (chessUI.isOpen()) return;
     if (dialogueOpen) closeDialogue();
     else if (mapModal.classList.contains('hidden')) tryInteract();
@@ -522,6 +533,15 @@ function tryInteract() {
     campus.animated.ballVel.set((dirX / len) * 14, 0, (dirZ / len) * 14);
     sound.playKick();
     showToast('Nice kick!');
+  } else if (it.type === 'thar') {
+    if (currentSceneKey !== 'campus' || !campus.animated.thar) return;
+    drivingThar = true;
+    tharSpeed = 0;
+    playerMesh.root.visible = false;
+    player.x = campus.animated.thar.position.x;
+    player.z = campus.animated.thar.position.z;
+    player.facing = campus.animated.thar.rotation.y;
+    showToast('THAR controls: W/S, A/D • Press E to exit');
   }
 }
 
@@ -816,8 +836,26 @@ function animate() {
     if (keys['KeyD'] || keys['ArrowRight']) moveR += 1;
     if (keys['KeyA'] || keys['ArrowLeft']) moveR -= 1;
 
-    const len = Math.hypot(moveF, moveR);
-    if (len > 0.08) {
+    if (drivingThar && campus.animated.thar) {
+      const throttle = moveF;
+      if (Math.abs(throttle) > 0.08) {
+        tharSpeed += throttle * 10 * dt;
+      } else {
+        tharSpeed *= Math.pow(0.05, dt);
+      }
+      tharSpeed = THREE.MathUtils.clamp(tharSpeed, -5.5, 10);
+      player.facing += moveR * 1.25 * dt * (tharSpeed >= 0 ? 1 : -1);
+      const vx = Math.sin(player.facing) * tharSpeed;
+      const vz = Math.cos(player.facing) * tharSpeed;
+      const res = resolveCollisions(player.x + vx * dt, player.z + vz * dt);
+      player.x = res.x;
+      player.z = res.z;
+      campus.animated.thar.position.set(player.x, 0, player.z);
+      campus.animated.thar.rotation.y = player.facing;
+      speedRatio = Math.min(1, Math.abs(tharSpeed) / 8);
+    } else {
+      const len = Math.hypot(moveF, moveR);
+      if (len > 0.08) {
       const mag = Math.min(1, len);
       moveF /= len;
       moveR /= len;
@@ -846,6 +884,7 @@ function animate() {
           stepAccum = 0;
           sound.playStep(running);
         }
+      }
       }
     }
   }

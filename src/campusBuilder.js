@@ -10,16 +10,23 @@ import {
   createWindowTexture,
   createBannerTexture,
   createEmblemTexture,
+  createUniversityGateTexture,
 } from './textures.js';
 
 export function buildCampusScene() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#9ecbe8');
   scene.fog = new THREE.Fog('#c8e1f2', 110, 260);
+  const logoTexture = new THREE.TextureLoader().load(
+    `${import.meta.env.BASE_URL}iilm-logo.png`
+  );
+  logoTexture.colorSpace = THREE.SRGBColorSpace;
+  logoTexture.repeat.set(224 / 225, 64 / 225);
+  logoTexture.offset.set(0, 81 / 225);
 
   const colliders = []; // { minX, maxX, minZ, maxZ }
   const interactables = []; // { id, x, z, radius, label, type, ... }
-  const animated = { chessPiece: null, ball: null, ballVel: new THREE.Vector3(), flag: null, trees: [] };
+  const animated = { chessPiece: null, ball: null, ballVel: new THREE.Vector3(), flag: null, trees: [], thar: null };
 
   // Lighting
   const hemi = new THREE.HemisphereLight('#e8f4ff', '#6c8c4a', 0.92);
@@ -307,8 +314,11 @@ export function buildCampusScene() {
     g.add(beam);
 
     const sign = new THREE.Mesh(
-      new THREE.BoxGeometry(11.6, 1.4, 0.25),
-      new THREE.MeshStandardMaterial({ map: createSignTexture(title, '#8b1e1b', '#fff', 'IILM UNIVERSITY') })
+      new THREE.BoxGeometry(13.2, 1.75, 0.28),
+      new THREE.MeshStandardMaterial({
+        map: createUniversityGateTexture(),
+        roughness: 0.4,
+      })
     );
     sign.position.set(0, 5.4, 0.95);
     g.add(sign);
@@ -316,6 +326,20 @@ export function buildCampusScene() {
     signBack.position.set(0, 5.4, -0.95);
     signBack.rotation.y = Math.PI;
     g.add(signBack);
+
+    // Official IILM logo plaque on the front and back of every campus gate.
+    const gateLogoMat = new THREE.MeshBasicMaterial({
+      map: logoTexture,
+      transparent: true,
+      side: THREE.DoubleSide,
+    });
+    const gateLogo = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.5), gateLogoMat);
+    gateLogo.position.set(0, 3.05, 1.05);
+    g.add(gateLogo);
+    const gateLogoBack = gateLogo.clone();
+    gateLogoBack.position.z = -1.05;
+    gateLogoBack.rotation.y = Math.PI;
+    g.add(gateLogoBack);
 
     if (hasTurnstiles) {
       // 5 biometric fingerprint entry turnstile lanes (exact detail from sketch!)
@@ -347,6 +371,17 @@ export function buildCampusScene() {
       emblem.rotation.y = -0.35;
       emblem.castShadow = true;
       g.add(emblem);
+      const entranceLogo = new THREE.Mesh(
+        new THREE.PlaneGeometry(4.0, 1.15),
+        new THREE.MeshBasicMaterial({
+          map: logoTexture,
+          transparent: true,
+          side: THREE.DoubleSide,
+        })
+      );
+      entranceLogo.position.set(10.5, 1.55, -5.02);
+      entranceLogo.rotation.y = -0.35;
+      g.add(entranceLogo);
 
       // Traffic cones
       const coneMat = new THREE.MeshStandardMaterial({ color: '#e85d04', roughness: 0.5 });
@@ -632,10 +667,77 @@ export function buildCampusScene() {
     car.rotation.y = rotY;
     scene.add(car);
     addCollider(x, z, 2.4, 4.5);
+    return car;
+  }
+
+  function addThar(x, z) {
+    const thar = new THREE.Group();
+    const paint = new THREE.MeshStandardMaterial({ color: '#b8c1b8', roughness: 0.42, metalness: 0.18 });
+    const dark = new THREE.MeshStandardMaterial({ color: '#202428', roughness: 0.32, metalness: 0.35 });
+    const glass = new THREE.MeshStandardMaterial({ color: '#172a35', roughness: 0.12, metalness: 0.55 });
+    const wheelMat = new THREE.MeshStandardMaterial({ color: '#171717', roughness: 0.95 });
+
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.72, 4.55), paint);
+    chassis.position.y = 0.82;
+    chassis.castShadow = true;
+    thar.add(chassis);
+
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.12, 1.08, 2.82), paint);
+    cabin.position.set(0, 1.72, -0.15);
+    cabin.castShadow = true;
+    thar.add(cabin);
+
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.18, 2.95), dark);
+    roof.position.set(0, 2.34, -0.15);
+    roof.castShadow = true;
+    thar.add(roof);
+
+    [-0.82, 0.82].forEach((side) => {
+      const windowSide = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.58, 1.5), glass);
+      windowSide.position.set(side, 1.78, -0.16);
+      thar.add(windowSide);
+    });
+    const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.58, 0.08), glass);
+    windshield.position.set(0, 1.78, 1.28);
+    thar.add(windshield);
+
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.48, 0.08), dark);
+    grille.position.set(0, 1.15, 2.31);
+    thar.add(grille);
+
+    const headLightMat = new THREE.MeshStandardMaterial({ color: '#fff1b8', emissive: '#ffe59a', emissiveIntensity: 0.8 });
+    [-0.78, 0.78].forEach((side) => {
+      const headlight = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.08, 16), headLightMat);
+      headlight.rotation.x = Math.PI / 2;
+      headlight.position.set(side, 1.16, 2.34);
+      thar.add(headlight);
+    });
+
+    [[-1.05, 1.48], [1.05, 1.48], [-1.05, -1.48], [1.05, -1.48]].forEach(([wx, wz]) => {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.28, 16), wheelMat);
+      wheel.rotation.z = Math.PI / 2;
+      wheel.position.set(wx, 0.48, wz);
+      wheel.castShadow = true;
+      thar.add(wheel);
+    });
+
+    thar.position.set(x, 0, z);
+    thar.rotation.y = 0;
+    scene.add(thar);
+    animated.thar = thar;
+    interactables.push({
+      id: 'drive_thar',
+      x,
+      z,
+      radius: 5,
+      label: 'Drive THAR',
+      type: 'thar',
+    });
   }
 
   ['#f8fafc', '#e2e8f0', '#ffffff', '#cbd5e1', '#f8fafc', '#94a3b8'].forEach((c, i) => {
-    addCar(31 + i * 4.4, 65, c, 0);
+    if (i === 1) addThar(35.4, 65);
+    else addCar(31 + i * 4.4, 65, c, 0);
   });
   // North Parking near Gate 1
   addPath(44, -104, 24, 14, asphaltMat, 0.05);

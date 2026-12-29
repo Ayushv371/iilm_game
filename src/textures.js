@@ -184,6 +184,42 @@ export function createSignTexture(text, bg = '#8b1e1b', fg = '#ffffff', sub = ''
   return tex;
 }
 
+export function createUniversityGateTexture() {
+  const c = makeCanvas(1024, 256);
+  const ctx = c.getContext('2d');
+
+  const gradient = ctx.createLinearGradient(0, 0, 1024, 256);
+  gradient.addColorStop(0, '#7b1717');
+  gradient.addColorStop(0.5, '#9c2525');
+  gradient.addColorStop(1, '#7b1717');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, 1024, 256);
+
+  ctx.strokeStyle = '#f4c96b';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(14, 14, 996, 228);
+
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 48px Georgia, Times New Roman, serif';
+  ctx.fillText('WELCOME TO', 512, 62);
+
+  ctx.fillStyle = '#f8f0d7';
+  ctx.font = '900 82px Georgia, Times New Roman, serif';
+  ctx.fillText('IILM UNIVERSITY', 512, 145);
+
+  ctx.fillStyle = '#f4c96b';
+  ctx.font = '700 34px Georgia, Times New Roman, serif';
+  ctx.fillText('GREATER NOIDA', 512, 215);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+
 export function createWindowTexture(cols = 2, rows = 2, frame = '#e8e4dc') {
   const c = makeCanvas(128, 128);
   const ctx = c.getContext('2d');
