@@ -25,6 +25,51 @@
           Cafeteria/Mess menu, and step inside every floor.
         </p>
 
+        <section class="avatar-picker" aria-labelledby="avatar-picker-title">
+          <div class="avatar-picker-heading">
+            <div id="avatar-picker-title" class="device-picker-label">Choose your character</div>
+            <span>4 campus-ready looks</span>
+          </div>
+          <div class="avatar-grid" role="radiogroup" aria-label="Choose your character">
+            <button type="button" class="avatar-card active" data-avatar-id="aarav" aria-pressed="true">
+              <span class="avatar-portrait avatar-aarav" aria-hidden="true">
+                <span class="avatar-hair"></span><span class="avatar-head"></span><span class="avatar-body"></span>
+              </span>
+              <span class="avatar-card-copy"><strong>Aarav</strong><small>Male · Short hair</small></span>
+            </button>
+            <button type="button" class="avatar-card" data-avatar-id="kabir" aria-pressed="false">
+              <span class="avatar-portrait avatar-kabir" aria-hidden="true">
+                <span class="avatar-hair"></span><span class="avatar-head"></span><span class="avatar-body"></span>
+              </span>
+              <span class="avatar-card-copy"><strong>Kabir</strong><small>Male · Curly hair</small></span>
+            </button>
+            <button type="button" class="avatar-card" data-avatar-id="maya" aria-pressed="false">
+              <span class="avatar-portrait avatar-maya" aria-hidden="true">
+                <span class="avatar-hair"></span><span class="avatar-head"></span><span class="avatar-body"></span>
+              </span>
+              <span class="avatar-card-copy"><strong>Maya</strong><small>Female · Long hair</small></span>
+            </button>
+            <button type="button" class="avatar-card" data-avatar-id="anaya" aria-pressed="false">
+              <span class="avatar-portrait avatar-anaya" aria-hidden="true">
+                <span class="avatar-hair"></span><span class="avatar-head"></span><span class="avatar-body"></span>
+              </span>
+              <span class="avatar-card-copy"><strong>Anaya</strong><small>Female · Bob cut</small></span>
+            </button>
+          </div>
+          <label class="player-name-label" for="player-name">What should we call you?</label>
+          <input
+            id="player-name"
+            class="player-name-input"
+            type="text"
+            value="Aarav"
+            maxlength="24"
+            autocomplete="nickname"
+            required
+            aria-describedby="player-name-hint"
+          />
+          <p id="player-name-hint" class="player-name-hint">You can enter any name you like.</p>
+        </section>
+
         <div class="device-picker">
           <div class="device-picker-label">Choose your device</div>
           <div class="device-options">
@@ -75,6 +120,7 @@
           ></span>
           <span id="quest-title">Free Explore Mode</span>
         </div>
+        <div id="player-name-display" class="player-name-display"></div>
         <div id="quest-desc" class="quest-desc">
           Roam anywhere &amp; try any activity in any order — chess, football,
           temples, chai, Library &amp; Admin!

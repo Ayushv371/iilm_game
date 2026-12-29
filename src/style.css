@@ -59,14 +59,17 @@ body {
   z-index: 50;
   display: grid;
   place-items: center;
+  overflow-y: auto;
   background: linear-gradient(160deg, rgba(16, 26, 40, 0.56), rgba(92, 30, 22, 0.52));
   backdrop-filter: blur(8px);
   padding: 20px;
 }
 
 .start-card {
-  max-width: 520px;
+  max-width: 580px;
   width: 100%;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
   background: var(--glass-strong);
   border-radius: 22px;
   padding: 34px 32px;
@@ -100,6 +103,191 @@ body {
   line-height: 1.55;
   color: var(--muted);
   margin-bottom: 22px;
+}
+
+.avatar-picker {
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.avatar-picker-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.avatar-picker-heading .device-picker-label {
+  margin-bottom: 0;
+}
+
+.avatar-picker-heading > span,
+.player-name-hint {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.avatar-card {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1.5px solid var(--border);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.76);
+  color: var(--ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+
+.avatar-card:hover {
+  transform: translateY(-1px);
+}
+
+.avatar-card.active {
+  border-color: var(--accent);
+  background: rgba(184, 59, 44, 0.09);
+  box-shadow: 0 0 0 2px rgba(184, 59, 44, 0.08);
+}
+
+.avatar-card:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.45);
+  outline-offset: 2px;
+}
+
+.avatar-portrait {
+  --portrait-bg: #dbeafe;
+  --portrait-shirt: #2563a8;
+  --portrait-skin: #d49a6a;
+  --portrait-hair: #302019;
+  position: relative;
+  display: block;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--portrait-bg);
+}
+
+.avatar-kabir {
+  --portrait-bg: #ffedd5;
+  --portrait-shirt: #d97742;
+  --portrait-skin: #a96f4d;
+  --portrait-hair: #201915;
+}
+
+.avatar-maya {
+  --portrait-bg: #ccfbf1;
+  --portrait-shirt: #178b84;
+  --portrait-skin: #c98963;
+  --portrait-hair: #3a241b;
+}
+
+.avatar-anaya {
+  --portrait-bg: #fce7f3;
+  --portrait-shirt: #bd5579;
+  --portrait-skin: #e0aa7d;
+  --portrait-hair: #71391f;
+}
+
+.avatar-head {
+  position: absolute;
+  top: 9px;
+  left: 13px;
+  width: 17px;
+  height: 19px;
+  border-radius: 48% 48% 44% 44%;
+  background: var(--portrait-skin);
+  z-index: 1;
+}
+
+.avatar-hair {
+  position: absolute;
+  top: 6px;
+  left: 12px;
+  width: 20px;
+  height: 12px;
+  border-radius: 12px 12px 5px 5px;
+  background: var(--portrait-hair);
+  z-index: 2;
+}
+
+.avatar-maya .avatar-hair,
+.avatar-anaya .avatar-hair {
+  height: 23px;
+  border-radius: 12px 12px 8px 8px;
+}
+
+.avatar-body {
+  position: absolute;
+  bottom: 1px;
+  left: 7px;
+  width: 28px;
+  height: 17px;
+  border-radius: 15px 15px 7px 7px;
+  background: var(--portrait-shirt);
+}
+
+.avatar-card-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.avatar-card-copy strong {
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.avatar-card-copy small {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.player-name-label {
+  display: block;
+  margin: 13px 0 5px;
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  text-align: left;
+}
+
+.player-name-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(30, 36, 48, 0.2);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  user-select: text;
+}
+
+.player-name-input:focus {
+  outline: 3px solid rgba(184, 59, 44, 0.18);
+  border-color: var(--accent);
+}
+
+.player-name-hint {
+  margin-top: 4px;
 }
 
 .controls-grid {
@@ -183,6 +371,18 @@ kbd {
   font-weight: 700;
   color: var(--ink);
   margin-bottom: 4px;
+}
+
+.player-name-display {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 7px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(184, 59, 44, 0.09);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 800;
 }
 
 .quest-dot {
@@ -1042,6 +1242,16 @@ body.is-mobile .close-map-btn {
   .start-sub {
     font-size: 12.5px;
     margin-bottom: 14px;
+  }
+  .avatar-grid {
+    gap: 6px;
+  }
+  .avatar-card {
+    gap: 7px;
+    padding: 7px;
+  }
+  .avatar-card-copy small {
+    font-size: 9px;
   }
   .controls-grid {
     gap: 6px;

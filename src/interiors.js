@@ -4,6 +4,20 @@ import { createCharacterMesh } from './characters.js';
 
 const STUDENT_SHIRTS = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#be185d', '#334155'];
 
+function addCharacterInteraction(interactables, character, x, z, text) {
+  interactables.push({
+    id: `talk_to_character_${interactables.length}`,
+    x,
+    z,
+    radius: 2.8,
+    label: `Talk to ${character.name}`,
+    type: 'dialogue',
+    speaker: character.name,
+    text: text || `Hi, I'm ${character.name}. Welcome to IILM!`,
+    followCharacter: character,
+  });
+}
+
 function buildRoomShell(scene, w, d, h, floorMat, wallColor = '#f4f1ea', ceilingColor = '#ebe7df') {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), floorMat);
   floor.rotation.x = -Math.PI / 2;
@@ -116,7 +130,7 @@ function addElevatorKiosk(scene, x, z, building, floorIdx, interactables, collid
   });
 }
 
-function addDeskRow(scene, rows, cols, startZ, color, colliders, withStudents = false, seed = 0) {
+function addDeskRow(scene, rows, cols, startZ, color, colliders, interactables, withStudents = false, seed = 0) {
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.68 });
   for (let r = 0; r < rows; r++) {
     for (let c = 0; c < cols; c++) {
@@ -135,6 +149,7 @@ function addDeskRow(scene, rows, cols, startZ, color, colliders, withStudents = 
         s1.root.position.set(tx - 0.8, -0.22, tz + 0.95);
         s1.root.rotation.y = Math.PI;
         scene.add(s1.root);
+        addCharacterInteraction(interactables, s1, tx - 0.8, tz + 0.95);
       }
     }
   }
@@ -163,7 +178,7 @@ function addBookshelf(scene, x, z, colliders) {
 }
 
 // Helper to build a 4-classroom academic floor (Rooms X01, X02, X03, X04) with studying students!
-function buildFourClassroomFloor(scene, building, floorIdx, w, d, h, colliders, isHostel = false) {
+function buildFourClassroomFloor(scene, building, floorIdx, w, d, h, colliders, interactables, isHostel = false) {
   const partMat = new THREE.MeshStandardMaterial({ color: '#e6e0d5', roughness: 0.85 });
   const wallH = 3.6;
 
@@ -233,6 +248,7 @@ function buildFourClassroomFloor(scene, building, floorIdx, w, d, h, colliders, 
       stu.root.position.set(rm.cx, -0.2, rm.cz + 3.2);
       stu.root.rotation.y = Math.PI;
       scene.add(stu.root);
+      addCharacterInteraction(interactables, stu, rm.cx, rm.cz + 3.2);
     } else {
       // Chalkboard on far side of classroom
       const board = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.6, 0.14), boardMat);
@@ -241,9 +257,10 @@ function buildFourClassroomFloor(scene, building, floorIdx, w, d, h, colliders, 
 
       // Professor standing near front of alternating classrooms
       if (idx % 2 === 0) {
-        const prof = createCharacterMesh({ shirtColor: '#334155', pantsColor: '#0f172a' });
+        const prof = createCharacterMesh({ name: 'Professor Mehta', shirtColor: '#334155', pantsColor: '#0f172a' });
         prof.root.position.set(rm.cx - 2.2, 0, rm.cz - 4.0);
         scene.add(prof.root);
+        addCharacterInteraction(interactables, prof, rm.cx - 2.2, rm.cz - 4.0);
       }
 
       // 2 rows × 2 desks per classroom with seated students studying!
@@ -265,6 +282,7 @@ function buildFourClassroomFloor(scene, building, floorIdx, w, d, h, colliders, 
             stu.root.position.set(dx + ox, -0.22, dz + 0.85);
             stu.root.rotation.y = Math.PI;
             scene.add(stu.root);
+            addCharacterInteraction(interactables, stu, dx + ox, dz + 0.85);
           });
         }
       }
@@ -273,7 +291,7 @@ function buildFourClassroomFloor(scene, building, floorIdx, w, d, h, colliders, 
 }
 
 // Helper to build GIANT 200-seat SVH auditorium hall on both floors!
-function buildGiantSVHHall(scene, floorIdx, colliders) {
+function buildGiantSVHHall(scene, floorIdx, colliders, interactables) {
   const w = 44;
   const d = 38;
   const h = 6.8;
@@ -303,9 +321,10 @@ function buildGiantSVHHall(scene, floorIdx, colliders) {
   scene.add(screen);
 
   // Lecturer on stage
-  const speaker = createCharacterMesh({ shirtColor: '#1e293b', pantsColor: '#0f172a' });
+  const speaker = createCharacterMesh({ name: 'Professor Arora', shirtColor: '#1e293b', pantsColor: '#0f172a' });
   speaker.root.position.set(0, 1.0, -13.0);
   scene.add(speaker.root);
+  addCharacterInteraction(interactables, speaker, 0, -13.0);
 
   // 10 rows × 20 seats = EXACTLY 200 SEATS via InstancedMesh (smooth 60fps!)
   const seatRows = 10;
@@ -337,6 +356,7 @@ function buildGiantSVHHall(scene, floorIdx, colliders) {
         stu.root.position.set(x, 0.1 + tierY, z + 0.05);
         stu.root.rotation.y = Math.PI;
         scene.add(stu.root);
+        addCharacterInteraction(interactables, stu, x, z + 0.05);
       }
     }
   }
@@ -427,9 +447,9 @@ export function buildBuildingInterior(building, floorIdx = 0) {
     }
 
     [-8.0, 8.0].forEach((sx) => [-8.0, -3.5, 1.0].forEach((sz) => addBookshelf(scene, sx, sz, colliders)));
-    addDeskRow(scene, 2, 2, -5.8, '#d4a373', colliders, true, 1);
+    addDeskRow(scene, 2, 2, -5.8, '#d4a373', colliders, interactables, true, 1);
 
-    const libNpc = createCharacterMesh({ shirtColor: '#0f766e', pantsColor: '#1e293b' });
+    const libNpc = createCharacterMesh({ name: 'Librarian Sharma', hairStyle: 'short', shirtColor: '#0f766e', pantsColor: '#1e293b' });
     libNpc.root.position.set(0, 0, -9.8);
     scene.add(libNpc.root);
     interactables.push({
@@ -464,7 +484,8 @@ export function buildBuildingInterior(building, floorIdx = 0) {
     scene.add(deanDesk);
     colliders.push({ minX: -2.2, maxX: 2.2, minZ: -10.2, maxZ: -8.8 });
 
-    const dean = createCharacterMesh({ shirtColor: '#475569', pantsColor: '#0f172a' });
+    const deanName = floorIdx === 0 ? 'Receptionist Nandini' : 'Dean Verma';
+    const dean = createCharacterMesh({ name: deanName, hairStyle: floorIdx === 0 ? 'long' : 'short', shirtColor: '#475569', pantsColor: '#0f172a' });
     dean.root.position.set(0, 0, -7.8);
     scene.add(dean.root);
     interactables.push({
@@ -472,9 +493,9 @@ export function buildBuildingInterior(building, floorIdx = 0) {
       x: 0,
       z: -7.8,
       radius: 3.4,
-      label: floorIdx === 0 ? 'Talk to Receptionist' : 'Talk to Dean Verma',
+      label: `Talk to ${deanName}`,
       type: 'dialogue',
-      speaker: floorIdx === 0 ? 'Admin Reception' : 'Dean Verma',
+      speaker: deanName,
       text:
         floorIdx === 0
           ? 'Ground floor houses the faculty cabins and admissions desk. Take the elevator up to 2F for the Dean & Registrar offices!'
@@ -494,7 +515,7 @@ export function buildBuildingInterior(building, floorIdx = 0) {
     const bench = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.6, 2.6), matAccent);
     bench.position.set(5.5, 0.3, -4.5);
     scene.add(bench);
-    addDeskRow(scene, 1, 2, 1.5, '#64748b', colliders, true, 4);
+    addDeskRow(scene, 1, 2, 1.5, '#64748b', colliders, interactables, true, 4);
   } else if (building.id === 'cafeteria') {
     // Serving counter + 2 serving staff behind it!
     const counter = new THREE.Mesh(
@@ -505,10 +526,17 @@ export function buildBuildingInterior(building, floorIdx = 0) {
     scene.add(counter);
     colliders.push({ minX: -7, maxX: 7, minZ: -9.4, maxZ: -7.6 });
 
+    const staffNames = ['Amit (Cafeteria Staff)', 'Kabir (Cafeteria/Mess)', 'Pooja (Cafeteria Staff)'];
     [-3.6, 0, 3.6].forEach((sx, i) => {
-      const staff = createCharacterMesh({ shirtColor: i === 1 ? '#f59e0b' : '#ffffff', pantsColor: '#1e293b' });
+      const staff = createCharacterMesh({
+        name: staffNames[i],
+        hairStyle: i === 2 ? 'long' : 'short',
+        shirtColor: i === 1 ? '#f59e0b' : '#ffffff',
+        pantsColor: '#1e293b',
+      });
       staff.root.position.set(sx, 0, -10.2);
       scene.add(staff.root);
+      addCharacterInteraction(interactables, staff, sx, -10.2);
     });
 
     // Weekly Mess Menu board on the East wall!
@@ -539,9 +567,9 @@ export function buildBuildingInterior(building, floorIdx = 0) {
     });
 
     // Dining tables with students eating!
-    addDeskRow(scene, 2, 3, -3.2, '#d4a373', colliders, true, 2);
+    addDeskRow(scene, 2, 3, -3.2, '#d4a373', colliders, interactables, true, 2);
   } else if (building.id === 'svh') {
-    buildGiantSVHHall(scene, floorIdx, colliders);
+    buildGiantSVHHall(scene, floorIdx, colliders, interactables);
   } else if (building.id === 'admission') {
     const desk = new THREE.Mesh(
       new THREE.BoxGeometry(8, 1.05, 1.5),
@@ -550,12 +578,12 @@ export function buildBuildingInterior(building, floorIdx = 0) {
     desk.position.set(0, 0.52, -7.8);
     scene.add(desk);
     colliders.push({ minX: -4, maxX: 4, minZ: -8.6, maxZ: -7.0 });
-    addDeskRow(scene, 2, 2, -2.5, '#cbd5e1', colliders, true, 0);
+    addDeskRow(scene, 2, 2, -2.5, '#cbd5e1', colliders, interactables, true, 0);
   } else if (isFourClass) {
     // 4 full classrooms / rooms per floor with studying students!
-    buildFourClassroomFloor(scene, building, floorIdx, w, d, h, colliders, building.id === 'hostel');
+    buildFourClassroomFloor(scene, building, floorIdx, w, d, h, colliders, interactables, building.id === 'hostel');
   } else {
-    addDeskRow(scene, 2, 2, -5.0, '#d4a373', colliders, true, floorIdx);
+    addDeskRow(scene, 2, 2, -5.0, '#d4a373', colliders, interactables, true, floorIdx);
   }
 
   addElevatorKiosk(scene, -w / 2 + 3.2, d / 2 - 2.8, building, floorIdx, interactables, colliders);

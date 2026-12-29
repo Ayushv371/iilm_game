@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import './style.css';
 import { buildCampusScene } from './campusBuilder.js';
 import { buildBuildingInterior } from './interiors.js';
-import { createCharacterMesh } from './characters.js';
+import { createCharacterMesh, PLAYER_AVATARS } from './characters.js';
 import { BUILDINGS, CAMPUS_BOUNDS, ZONES } from './campusData.js';
 import { drawMinimap, drawFullMap } from './minimap.js';
 import { createChessController } from './chessUI.js';
@@ -16,6 +16,9 @@ inject();
 const canvas = document.getElementById('game-canvas');
 const startScreen = document.getElementById('start-screen');
 const startBtn = document.getElementById('start-btn');
+const playerNameInput = document.getElementById('player-name');
+const playerNameDisplay = document.getElementById('player-name-display');
+const avatarCards = [...document.querySelectorAll('.avatar-card')];
 const hud = document.getElementById('hud');
 const fadeOverlay = document.getElementById('fade-overlay');
 const questTitleEl = document.getElementById('quest-title');
@@ -80,6 +83,27 @@ applyDeviceMode(isMobileMode);
 pickDesktop.addEventListener('click', () => applyDeviceMode(false));
 pickMobile.addEventListener('click', () => applyDeviceMode(true));
 
+let selectedAvatar = PLAYER_AVATARS[0];
+let customPlayerName = false;
+playerNameInput.addEventListener('input', () => {
+  customPlayerName = true;
+  playerNameInput.setCustomValidity('');
+});
+
+avatarCards.forEach((button) => {
+  button.addEventListener('click', () => {
+    const avatar = PLAYER_AVATARS.find((candidate) => candidate.id === button.dataset.avatarId);
+    if (!avatar) throw new Error(`Unknown avatar: ${button.dataset.avatarId}`);
+    selectedAvatar = avatar;
+    avatarCards.forEach((card) => {
+      const isSelected = card === button;
+      card.classList.toggle('active', isSelected);
+      card.setAttribute('aria-pressed', String(isSelected));
+    });
+    if (!customPlayerName) playerNameInput.value = avatar.name;
+  });
+});
+
 // Blur HUD buttons after click so Spacebar never accidentally activates a button!
 [btnMap, closeMapBtn, btnMute, btnLock, btnCam, btnFull, btnDevice].forEach((b) => {
   b?.addEventListener('mouseup', () => b.blur());
@@ -117,13 +141,10 @@ function getOrBuildInterior(building, floorIdx) {
 }
 
 // ===== PLAYER =====
-const playerMesh = createCharacterMesh({
-  shirtColor: '#1f2937',
-  pantsColor: '#374151',
-  skinColor: '#cf9668',
-  hairColor: '#171412',
+let playerMesh = createCharacterMesh({
+  ...PLAYER_AVATARS[0],
+  name: PLAYER_AVATARS[0].name,
   hasBackpack: true,
-  backpackColor: '#b83b2c',
 });
 campus.scene.add(playerMesh.root);
 
@@ -137,11 +158,33 @@ const player = {
   radius: 0.55,
 };
 
+function applySelectedAvatar() {
+  const name = playerNameInput.value.trim();
+  if (!name) {
+    playerNameInput.setCustomValidity('Enter a name for your character to continue.');
+    playerNameInput.reportValidity();
+    return false;
+  }
+
+  const nextPlayerMesh = createCharacterMesh({
+    ...selectedAvatar,
+    name,
+    hasBackpack: true,
+  });
+  campus.scene.remove(playerMesh.root);
+  playerMesh = nextPlayerMesh;
+  campus.scene.add(playerMesh.root);
+  playerNameDisplay.textContent = `You are ${name}`;
+  return true;
+}
+
 // ===== OUTDOOR NPCs & ROAMING STUDENTS =====
 const npcDefs = [
   {
     id: 'guard_ramesh',
     name: 'Guard Ramesh',
+    hairStyle: 'short',
+    bodyShape: 'broad',
     x: -13,
     z: 91,
     shirt: '#2563eb',
@@ -152,6 +195,8 @@ const npcDefs = [
   {
     id: 'ms_priya',
     name: 'Ms. Priya (Admissions)',
+    hairStyle: 'long',
+    bodyShape: 'slim',
     x: -18,
     z: 82.2,
     shirt: '#be185d',
@@ -162,6 +207,7 @@ const npcDefs = [
   {
     id: 'kabir_cafe',
     name: 'Kabir (Cafeteria/Mess)',
+    hairStyle: 'curly',
     x: -5,
     z: -24,
     shirt: '#d97706',
@@ -173,6 +219,9 @@ const npcDefs = [
 
 const npcs = npcDefs.map((def) => {
   const m = createCharacterMesh({
+    name: def.name,
+    hairStyle: def.hairStyle,
+    bodyShape: def.bodyShape,
     shirtColor: def.shirt,
     pantsColor: def.pants,
     skinColor: '#cf9568',
@@ -193,15 +242,32 @@ const npcs = npcDefs.map((def) => {
 });
 
 const wanderers = [
-  { x: -4, z: 60, minZ: 14, maxZ: 74, dir: -1, speed: 2.3, color: '#eab308', pack: true },
-  { x: -2, z: -10, minZ: -64, maxZ: 4, dir: 1, speed: 2.5, color: '#10b981', pack: true },
-  { x: 14, z: 12, minX: -2, maxX: 48, dir: 1, speed: 2.2, color: '#3b82f6', pack: false },
-  { x: 38, z: -54, minX: 28, maxX: 56, dir: 1, speed: 3.0, color: '#ef4444', pack: false },
-  { x: -6, z: -78, minZ: -98, maxZ: -60, dir: -1, speed: 2.1, color: '#8b5cf6', pack: true },
+  { name: 'Riya Kapoor', hairStyle: 'long', x: -4, z: 60, minZ: 14, maxZ: 74, dir: -1, speed: 2.3, color: '#eab308', pack: true },
+  { name: 'Dev Nair', hairStyle: 'short', x: -2, z: -10, minZ: -64, maxZ: 4, dir: 1, speed: 2.5, color: '#10b981', pack: true },
+  { name: 'Aanya Mehta', hairStyle: 'bob', x: 14, z: 12, minX: -2, maxX: 48, dir: 1, speed: 2.2, color: '#3b82f6', pack: false },
+  { name: 'Ishaan Rao', hairStyle: 'curly', x: 38, z: -54, minX: 28, maxX: 56, dir: 1, speed: 3.0, color: '#ef4444', pack: false },
+  { name: 'Kunal Sharma', hairStyle: 'short', x: -6, z: -78, minZ: -98, maxZ: -60, dir: -1, speed: 2.1, color: '#8b5cf6', pack: true },
 ].map((w) => {
-  const m = createCharacterMesh({ shirtColor: w.color, pantsColor: '#334155', hasBackpack: w.pack });
+  const m = createCharacterMesh({
+    name: w.name,
+    hairStyle: w.hairStyle,
+    shirtColor: w.color,
+    pantsColor: '#334155',
+    hasBackpack: w.pack,
+  });
   m.root.position.set(w.x, 0, w.z);
   campus.scene.add(m.root);
+  campus.interactables.push({
+    id: `wanderer_${w.name.toLowerCase().replaceAll(' ', '_')}`,
+    x: w.x,
+    z: w.z,
+    radius: 2.8,
+    label: `Talk to ${w.name}`,
+    type: 'dialogue',
+    speaker: w.name,
+    text: `Hi, I'm ${w.name}. Enjoy exploring the IILM campus!`,
+    followCharacter: m,
+  });
   return { ...w, mesh: m };
 });
 
@@ -241,6 +307,18 @@ function openDialogue(speaker, text) {
 function closeDialogue() {
   dialogueBox.classList.add('hidden');
   dialogueOpen = false;
+}
+
+function exitMotorbike() {
+  if (!drivingMotorbike || !campus.animated.motorbike) return;
+  drivingMotorbike = false;
+  bikeSpeed = 0;
+  playerMesh.root.visible = true;
+  playerMesh.setMotorbikePose(false);
+  player.x = campus.animated.motorbike.position.x - 2;
+  player.z = campus.animated.motorbike.position.z;
+  player.y = 0;
+  showToast('Parked Motorbike');
 }
 
 dialogueCloseBtn.addEventListener('click', (e) => {
@@ -449,19 +527,7 @@ window.addEventListener('keydown', (e) => {
       return;
     }
     if (drivingMotorbike) {
-      drivingMotorbike = false;
-      bikeSpeed = 0;
-      playerMesh.root.visible = true;
-      player.x = campus.animated.motorbike.position.x - 2;
-      player.z = campus.animated.motorbike.position.z;
-      player.y = 0;
-      playerMesh.leftLegPivot.rotation.x = 0;
-      playerMesh.rightLegPivot.rotation.x = 0;
-      playerMesh.leftLegPivot.rotation.z = 0;
-      playerMesh.rightLegPivot.rotation.z = 0;
-      playerMesh.leftArmPivot.rotation.x = 0;
-      playerMesh.rightArmPivot.rotation.x = 0;
-      showToast('Parked Motorbike');
+      exitMotorbike();
       return;
     }
     if (chessUI.isOpen()) return;
@@ -512,8 +578,9 @@ function findNearestInteractable() {
   let best = null;
   let bestDist = Infinity;
   for (const it of list) {
-    const ix = it.followBall ? campus.animated.ball.position.x : it.x;
-    const iz = it.followBall ? campus.animated.ball.position.z : it.z;
+    const position = it.followCharacter?.root.position;
+    const ix = position ? position.x : it.followBall ? campus.animated.ball.position.x : it.x;
+    const iz = position ? position.z : it.followBall ? campus.animated.ball.position.z : it.z;
     const d = Math.hypot(player.x - ix, player.z - iz);
     if (d <= it.radius && d < bestDist) {
       bestDist = d;
@@ -567,14 +634,9 @@ function tryInteract() {
     playerMesh.root.visible = true;
     player.x = campus.animated.motorbike.position.x;
     player.z = campus.animated.motorbike.position.z;
-    player.y = 0.15;
+    player.y = 0;
     player.facing = campus.animated.motorbike.rotation.y;
-    playerMesh.leftLegPivot.rotation.x = -1.05;
-    playerMesh.rightLegPivot.rotation.x = -1.05;
-    playerMesh.leftLegPivot.rotation.z = 0.16;
-    playerMesh.rightLegPivot.rotation.z = -0.16;
-    playerMesh.leftArmPivot.rotation.x = -0.55;
-    playerMesh.rightArmPivot.rotation.x = -0.55;
+    playerMesh.setMotorbikePose(true);
     showToast('Bullet 650 controls: W/S, A/D • Press E to park');
   }
 }
@@ -638,6 +700,7 @@ fullmapCanvas.addEventListener('click', (e) => {
 });
 
 startBtn.addEventListener('click', () => {
+  if (!applySelectedAvatar()) return;
   started = true;
   startScreen.classList.add('hidden');
   hud.classList.remove('hidden');
@@ -793,7 +856,8 @@ touchInteract.addEventListener(
   'touchstart',
   (e) => {
     e.preventDefault();
-    if (dialogueOpen) closeDialogue();
+    if (drivingMotorbike) exitMotorbike();
+    else if (dialogueOpen) closeDialogue();
     else tryInteract();
   },
   { passive: false }
@@ -886,14 +950,6 @@ function animate() {
       player.z = res.z;
       campus.animated.motorbike.position.set(player.x, 0, player.z);
       campus.animated.motorbike.rotation.y = player.facing;
-      playerMesh.root.position.set(player.x, 0.15, player.z);
-      playerMesh.root.rotation.y = player.facing;
-      playerMesh.leftLegPivot.rotation.x = -1.05;
-      playerMesh.rightLegPivot.rotation.x = -1.05;
-      playerMesh.leftLegPivot.rotation.z = 0.16;
-      playerMesh.rightLegPivot.rotation.z = -0.16;
-      playerMesh.leftArmPivot.rotation.x = -0.55;
-      playerMesh.rightArmPivot.rotation.x = -0.55;
       speedRatio = Math.min(1, Math.abs(bikeSpeed) / 10);
     } else if (drivingThar && campus.animated.thar) {
       const throttle = moveF;
@@ -957,7 +1013,11 @@ function animate() {
   }
 
   if (drivingMotorbike) {
-    playerMesh.root.position.set(player.x, 0.15, player.z);
+    playerMesh.root.position.set(
+      player.x - Math.sin(player.facing) * 0.2,
+      0.32,
+      player.z - Math.cos(player.facing) * 0.2
+    );
     playerMesh.root.rotation.y = player.facing;
   } else {
     playerMesh.root.position.set(player.x, player.y, player.z);
@@ -1085,11 +1145,16 @@ function animate() {
   }
 
   if (started && !dialogueOpen && !chessUI.isOpen() && mapModal.classList.contains('hidden')) {
-    activeInteract = findNearestInteractable();
+    activeInteract = drivingMotorbike
+      ? campus.interactables.find((interactable) => interactable.type === 'motorbike') || null
+      : findNearestInteractable();
     if (activeInteract) {
-      interactLabel.textContent = activeInteract.label;
+      interactLabel.textContent =
+        drivingMotorbike && activeInteract.type === 'motorbike'
+          ? 'Park Motorbike'
+          : activeInteract.label;
       interactPrompt.classList.remove('hidden');
-      touchInteract.textContent = activeInteract.label;
+      touchInteract.textContent = interactLabel.textContent;
       touchInteract.classList.remove('hidden');
     } else {
       interactPrompt.classList.add('hidden');
