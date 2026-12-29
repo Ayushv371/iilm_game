@@ -59,6 +59,7 @@ const touchRun = document.getElementById('touch-run');
 const touchJump = document.getElementById('touch-jump');
 
 // Auto-detect touch/narrow screen as initial selection
+let started = false;
 let isMobileMode =
   window.matchMedia?.('(pointer: coarse)').matches ||
   window.innerWidth <= 820;
@@ -359,7 +360,6 @@ function toggleMouseLock() {
 
 // ===== INPUT & CAMERA =====
 const keys = {};
-let started = false;
 let yaw = 0;
 let pitch = 0.28;
 let dragging = false;
