@@ -10,6 +10,10 @@
 </p>
 
 <p align="center">
+  <a href="https://iilm-game.vercel.app/"><strong>Play Live Demo »</strong></a>
+</p>
+
+<p align="center">
   <code>Three.js</code> &nbsp;·&nbsp; <code>Vite</code> &nbsp;·&nbsp; <code>Desktop + Touch</code>
 </p>
 
