@@ -105,6 +105,8 @@ let activeBuilding = null;
 let activeFloorIdx = 0;
 let drivingThar = false;
 let tharSpeed = 0;
+let drivingMotorbike = false;
+let bikeSpeed = 0;
 
 function getOrBuildInterior(building, floorIdx) {
   const key = `${building.id}_${floorIdx}`;
@@ -446,6 +448,22 @@ window.addEventListener('keydown', (e) => {
       showToast('Exited THAR');
       return;
     }
+    if (drivingMotorbike) {
+      drivingMotorbike = false;
+      bikeSpeed = 0;
+      playerMesh.root.visible = true;
+      player.x = campus.animated.motorbike.position.x - 2;
+      player.z = campus.animated.motorbike.position.z;
+      player.y = 0;
+      playerMesh.leftLegPivot.rotation.x = 0;
+      playerMesh.rightLegPivot.rotation.x = 0;
+      playerMesh.leftLegPivot.rotation.z = 0;
+      playerMesh.rightLegPivot.rotation.z = 0;
+      playerMesh.leftArmPivot.rotation.x = 0;
+      playerMesh.rightArmPivot.rotation.x = 0;
+      showToast('Parked Motorbike');
+      return;
+    }
     if (chessUI.isOpen()) return;
     if (dialogueOpen) closeDialogue();
     else if (mapModal.classList.contains('hidden')) tryInteract();
@@ -542,6 +560,22 @@ function tryInteract() {
     player.z = campus.animated.thar.position.z;
     player.facing = campus.animated.thar.rotation.y;
     showToast('THAR controls: W/S, A/D • Press E to exit');
+  } else if (it.type === 'motorbike') {
+    if (currentSceneKey !== 'campus' || !campus.animated.motorbike) return;
+    drivingMotorbike = true;
+    bikeSpeed = 0;
+    playerMesh.root.visible = true;
+    player.x = campus.animated.motorbike.position.x;
+    player.z = campus.animated.motorbike.position.z;
+    player.y = 0.15;
+    player.facing = campus.animated.motorbike.rotation.y;
+    playerMesh.leftLegPivot.rotation.x = -1.05;
+    playerMesh.rightLegPivot.rotation.x = -1.05;
+    playerMesh.leftLegPivot.rotation.z = 0.16;
+    playerMesh.rightLegPivot.rotation.z = -0.16;
+    playerMesh.leftArmPivot.rotation.x = -0.55;
+    playerMesh.rightArmPivot.rotation.x = -0.55;
+    showToast('Bullet 650 controls: W/S, A/D • Press E to park');
   }
 }
 
@@ -836,15 +870,40 @@ function animate() {
     if (keys['KeyD'] || keys['ArrowRight']) moveR += 1;
     if (keys['KeyA'] || keys['ArrowLeft']) moveR -= 1;
 
-    if (drivingThar && campus.animated.thar) {
+    if (drivingMotorbike && campus.animated.motorbike) {
+      const throttle = moveF;
+      if (Math.abs(throttle) > 0.08) {
+        bikeSpeed += throttle * 13 * dt;
+      } else {
+        bikeSpeed *= Math.pow(0.04, dt);
+      }
+      bikeSpeed = THREE.MathUtils.clamp(bikeSpeed, -8, 24);
+      player.facing -= moveR * 1.55 * dt * (bikeSpeed >= 0 ? 1 : -1);
+      const vx = Math.sin(player.facing) * bikeSpeed;
+      const vz = Math.cos(player.facing) * bikeSpeed;
+      const res = resolveCollisions(player.x + vx * dt, player.z + vz * dt);
+      player.x = res.x;
+      player.z = res.z;
+      campus.animated.motorbike.position.set(player.x, 0, player.z);
+      campus.animated.motorbike.rotation.y = player.facing;
+      playerMesh.root.position.set(player.x, 0.15, player.z);
+      playerMesh.root.rotation.y = player.facing;
+      playerMesh.leftLegPivot.rotation.x = -1.05;
+      playerMesh.rightLegPivot.rotation.x = -1.05;
+      playerMesh.leftLegPivot.rotation.z = 0.16;
+      playerMesh.rightLegPivot.rotation.z = -0.16;
+      playerMesh.leftArmPivot.rotation.x = -0.55;
+      playerMesh.rightArmPivot.rotation.x = -0.55;
+      speedRatio = Math.min(1, Math.abs(bikeSpeed) / 10);
+    } else if (drivingThar && campus.animated.thar) {
       const throttle = moveF;
       if (Math.abs(throttle) > 0.08) {
         tharSpeed += throttle * 10 * dt;
       } else {
         tharSpeed *= Math.pow(0.05, dt);
       }
-      tharSpeed = THREE.MathUtils.clamp(tharSpeed, -5.5, 10);
-      player.facing += moveR * 1.25 * dt * (tharSpeed >= 0 ? 1 : -1);
+      tharSpeed = THREE.MathUtils.clamp(tharSpeed, -7.5, 20.25);
+      player.facing -= moveR * 1.25 * dt * (tharSpeed >= 0 ? 1 : -1);
       const vx = Math.sin(player.facing) * tharSpeed;
       const vz = Math.cos(player.facing) * tharSpeed;
       const res = resolveCollisions(player.x + vx * dt, player.z + vz * dt);
@@ -897,8 +956,13 @@ function animate() {
     player.grounded = true;
   }
 
-  playerMesh.root.position.set(player.x, player.y, player.z);
-  playerMesh.root.rotation.y = player.facing;
+  if (drivingMotorbike) {
+    playerMesh.root.position.set(player.x, 0.15, player.z);
+    playerMesh.root.rotation.y = player.facing;
+  } else {
+    playerMesh.root.position.set(player.x, player.y, player.z);
+    playerMesh.root.rotation.y = player.facing;
+  }
   playerMesh.animate(speedRatio, t);
 
   if (currentSceneKey === 'campus') {

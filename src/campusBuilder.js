@@ -26,7 +26,7 @@ export function buildCampusScene() {
 
   const colliders = []; // { minX, maxX, minZ, maxZ }
   const interactables = []; // { id, x, z, radius, label, type, ... }
-  const animated = { chessPiece: null, ball: null, ballVel: new THREE.Vector3(), flag: null, trees: [], thar: null };
+  const animated = { chessPiece: null, ball: null, ballVel: new THREE.Vector3(), flag: null, trees: [], thar: null, motorbike: null };
 
   // Lighting
   const hemi = new THREE.HemisphereLight('#e8f4ff', '#6c8c4a', 0.92);
@@ -672,57 +672,162 @@ export function buildCampusScene() {
 
   function addThar(x, z) {
     const thar = new THREE.Group();
-    const paint = new THREE.MeshStandardMaterial({ color: '#b8c1b8', roughness: 0.42, metalness: 0.18 });
-    const dark = new THREE.MeshStandardMaterial({ color: '#202428', roughness: 0.32, metalness: 0.35 });
-    const glass = new THREE.MeshStandardMaterial({ color: '#172a35', roughness: 0.12, metalness: 0.55 });
-    const wheelMat = new THREE.MeshStandardMaterial({ color: '#171717', roughness: 0.95 });
+    const paint = new THREE.MeshStandardMaterial({ color: '#1d2e43', roughness: 0.34, metalness: 0.28 });
+    const roofPaint = new THREE.MeshStandardMaterial({ color: '#c9ced3', roughness: 0.38, metalness: 0.2 });
+    const dark = new THREE.MeshStandardMaterial({ color: '#111827', roughness: 0.28, metalness: 0.45 });
+    const glass = new THREE.MeshStandardMaterial({ color: '#0b1c2b', roughness: 0.08, metalness: 0.7 });
+    const silver = new THREE.MeshStandardMaterial({ color: '#d7dde2', roughness: 0.24, metalness: 0.7 });
+    const wheelMat = new THREE.MeshStandardMaterial({ color: '#111111', roughness: 0.92 });
 
-    const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.72, 4.55), paint);
-    chassis.position.y = 0.82;
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.52, 0.82, 4.7), paint);
+    chassis.position.y = 0.86;
     chassis.castShadow = true;
     thar.add(chassis);
 
-    const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.12, 1.08, 2.82), paint);
-    cabin.position.set(0, 1.72, -0.15);
+    const hood = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.68, 1.18), paint);
+    hood.position.set(0, 1.52, 1.78);
+    hood.castShadow = true;
+    thar.add(hood);
+
+    for (let i = -1; i <= 1; i++) {
+      const bonnetLine = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.025, 0.96), dark);
+      bonnetLine.position.set(i * 0.48, 1.875, 1.78);
+      thar.add(bonnetLine);
+    }
+
+    const bonnetLip = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.12, 0.18), dark);
+    bonnetLip.position.set(0, 1.55, 2.34);
+    thar.add(bonnetLip);
+
+    [-0.78, 0.78].forEach((sx) => {
+      const indicator = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.12, 0.06),
+        new THREE.MeshStandardMaterial({ color: '#f59e0b', emissive: '#a65b00', emissiveIntensity: 0.5 })
+      );
+      indicator.position.set(sx, 1.22, 2.43);
+      thar.add(indicator);
+    });
+
+    const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.28, 1.18, 2.72), paint);
+    cabin.position.set(0, 1.78, -0.58);
     cabin.castShadow = true;
     thar.add(cabin);
 
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(2.18, 0.18, 2.95), dark);
-    roof.position.set(0, 2.34, -0.15);
+    [-1.145, 1.145].forEach((side) => {
+      const frontDoor = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.92, 1.04), paint);
+      frontDoor.position.set(side, 1.22, 0.2);
+      thar.add(frontDoor);
+      const rearDoor = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.92, 1.04), paint);
+      rearDoor.position.set(side, 1.22, -0.88);
+      thar.add(rearDoor);
+
+      const handleFront = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.09, 0.32), dark);
+      handleFront.position.set(side + (side > 0 ? 0.04 : -0.04), 1.38, -0.1);
+      thar.add(handleFront);
+      const handleRear = handleFront.clone();
+      handleRear.position.z = -1.18;
+      thar.add(handleRear);
+
+      [-0.78, 0.62].forEach((wz) => {
+        const arch = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.09, 8, 18, Math.PI), paint);
+        arch.rotation.set(0, Math.PI / 2, Math.PI);
+        arch.position.set(side + (side > 0 ? 0.04 : -0.04), 0.62, wz);
+        thar.add(arch);
+      });
+
+      const sideStep = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.12, 2.65), dark);
+      sideStep.position.set(side + (side > 0 ? 0.16 : -0.16), 0.34, -0.18);
+      sideStep.castShadow = true;
+      thar.add(sideStep);
+    });
+
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.16, 2.92), roofPaint);
+    roof.position.set(0, 2.46, -0.58);
     roof.castShadow = true;
     thar.add(roof);
-
-    [-0.82, 0.82].forEach((side) => {
-      const windowSide = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.58, 1.5), glass);
-      windowSide.position.set(side, 1.78, -0.16);
-      thar.add(windowSide);
+    [-0.78, 0.78].forEach((side) => {
+      const roofRail = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.1, 2.85), dark);
+      roofRail.position.set(side, 2.58, -0.58);
+      roofRail.castShadow = true;
+      thar.add(roofRail);
     });
-    const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.58, 0.08), glass);
-    windshield.position.set(0, 1.78, 1.28);
+
+    [-1.145, 1.145].forEach((side) => {
+      [-0.95, 0.35].forEach((wz) => {
+        const windowSide = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.64, 0.86), glass);
+        windowSide.position.set(side, 1.88, wz);
+        thar.add(windowSide);
+      });
+      const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.18, 0.32), dark);
+      mirror.position.set(side + (side > 0 ? 0.18 : -0.18), 1.98, 0.96);
+      thar.add(mirror);
+    });
+    const windshield = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.68, 0.08), glass);
+    windshield.position.set(0, 1.88, 0.82);
     thar.add(windshield);
 
-    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.48, 0.08), dark);
-    grille.position.set(0, 1.15, 2.31);
+    const grille = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.5, 0.09), dark);
+    grille.position.set(0, 1.12, 2.39);
     thar.add(grille);
+    for (let i = -3; i <= 3; i++) {
+      const grilleSlot = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.36, 0.05), silver);
+      grilleSlot.position.set(i * 0.24, 1.12, 2.445);
+      thar.add(grilleSlot);
+    }
+    const plate = new THREE.Mesh(
+      new THREE.BoxGeometry(0.92, 0.22, 0.05),
+      new THREE.MeshStandardMaterial({ color: '#edf1f4', roughness: 0.45 })
+    );
+    plate.position.set(0, 0.82, 2.41);
+    thar.add(plate);
+    const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.22, 0.28), silver);
+    bumper.position.set(0, 0.68, 2.46);
+    thar.add(bumper);
 
     const headLightMat = new THREE.MeshStandardMaterial({ color: '#fff1b8', emissive: '#ffe59a', emissiveIntensity: 0.8 });
-    [-0.78, 0.78].forEach((side) => {
-      const headlight = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.08, 16), headLightMat);
+    [-0.82, 0.82].forEach((side) => {
+      const headlight = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.09, 20), headLightMat);
       headlight.rotation.x = Math.PI / 2;
-      headlight.position.set(side, 1.16, 2.34);
+      headlight.position.set(side, 1.45, 2.36);
       thar.add(headlight);
     });
 
-    [[-1.05, 1.48], [1.05, 1.48], [-1.05, -1.48], [1.05, -1.48]].forEach(([wx, wz]) => {
-      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.28, 16), wheelMat);
+    [[-1.13, 1.48], [1.13, 1.48], [-1.13, -1.48], [1.13, -1.48]].forEach(([wx, wz]) => {
+      const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.34, 20), wheelMat);
       wheel.rotation.z = Math.PI / 2;
-      wheel.position.set(wx, 0.48, wz);
+      wheel.position.set(wx, 0.56, wz);
       wheel.castShadow = true;
       thar.add(wheel);
+
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.29, 0.36, 10), silver);
+      rim.rotation.z = Math.PI / 2;
+      rim.position.set(wx, 0.56, wz);
+      thar.add(rim);
+    });
+
+    const spareWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.34, 20), wheelMat);
+    spareWheel.rotation.x = Math.PI / 2;
+    spareWheel.position.set(0, 1.18, -2.42);
+    spareWheel.castShadow = true;
+    thar.add(spareWheel);
+    const spareRim = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.36, 10), silver);
+    spareRim.rotation.x = Math.PI / 2;
+    spareRim.position.set(0, 1.18, -2.44);
+    thar.add(spareRim);
+    const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(2.42, 0.22, 0.28), silver);
+    rearBumper.position.set(0, 0.68, -2.44);
+    thar.add(rearBumper);
+    [-0.95, 0.95].forEach((sx) => {
+      const tailLight = new THREE.Mesh(
+        new THREE.BoxGeometry(0.28, 0.34, 0.08),
+        new THREE.MeshStandardMaterial({ color: '#b91c1c', emissive: '#7f1d1d', emissiveIntensity: 0.6 })
+      );
+      tailLight.position.set(sx, 1.02, -2.42);
+      thar.add(tailLight);
     });
 
     thar.position.set(x, 0, z);
-    thar.rotation.y = 0;
+    thar.rotation.y = Math.PI;
     scene.add(thar);
     animated.thar = thar;
     interactables.push({
@@ -735,9 +840,153 @@ export function buildCampusScene() {
     });
   }
 
+  function addMotorbike(x, z) {
+    const bike = new THREE.Group();
+    const tankPaint = new THREE.MeshStandardMaterial({ color: '#253746', roughness: 0.25, metalness: 0.4 });
+    const framePaint = new THREE.MeshStandardMaterial({ color: '#181a1c', roughness: 0.48, metalness: 0.38 });
+    const rubber = new THREE.MeshStandardMaterial({ color: '#101112', roughness: 0.82 });
+    const chrome = new THREE.MeshStandardMaterial({ color: '#d8dde2', roughness: 0.16, metalness: 0.86 });
+    const gold = new THREE.MeshStandardMaterial({ color: '#d4a444', roughness: 0.28, metalness: 0.68 });
+    const headlampGlass = new THREE.MeshStandardMaterial({
+      color: '#fff1c2',
+      emissive: '#f6d98b',
+      emissiveIntensity: 0.45,
+      roughness: 0.18,
+    });
+
+    function addRod(start, end, radius, material) {
+      const a = new THREE.Vector3(...start);
+      const b = new THREE.Vector3(...end);
+      const direction = new THREE.Vector3().subVectors(b, a);
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, direction.length(), 10), material);
+      rod.position.copy(a).add(b).multiplyScalar(0.5);
+      rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+      rod.castShadow = true;
+      bike.add(rod);
+    }
+
+    const rearHub = [0, 0.5, -1.12];
+    const frontHub = [0, 0.5, 1.12];
+    const seatPivot = [0, 1.02, -0.52];
+    const steeringPivot = [0, 1.32, 0.48];
+
+    [-1.12, 1.12].forEach((wheelZ) => {
+      const tire = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.2, 24), rubber);
+      tire.rotation.z = Math.PI / 2;
+      tire.position.set(0, 0.5, wheelZ);
+      tire.castShadow = true;
+      bike.add(tire);
+
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 20), chrome);
+      rim.rotation.z = Math.PI / 2;
+      rim.position.set(0, 0.5, wheelZ);
+      bike.add(rim);
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.25, 12), gold);
+      hub.rotation.z = Math.PI / 2;
+      hub.position.set(0, 0.5, wheelZ);
+      bike.add(hub);
+
+      const mudguard = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.075, 8, 24, Math.PI), tankPaint);
+      mudguard.rotation.y = Math.PI / 2;
+      mudguard.position.set(0, 0.5, wheelZ);
+      bike.add(mudguard);
+    });
+
+    addRod(rearHub, seatPivot, 0.055, framePaint);
+    addRod(seatPivot, steeringPivot, 0.055, framePaint);
+    addRod(rearHub, [0, 0.72, 0.12], 0.055, framePaint);
+    addRod([0, 0.72, 0.12], frontHub, 0.055, framePaint);
+
+    const engine = new THREE.Mesh(new THREE.SphereGeometry(0.39, 18, 14), chrome);
+    engine.scale.set(0.78, 0.9, 0.82);
+    engine.position.set(0, 0.78, -0.12);
+    engine.castShadow = true;
+    bike.add(engine);
+    for (let i = 0; i < 6; i++) {
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.045, 0.42), framePaint);
+      fin.position.set(0, 0.61 + i * 0.095, -0.12);
+      bike.add(fin);
+    }
+    const crankcase = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.78, 16), chrome);
+    crankcase.rotation.z = Math.PI / 2;
+    crankcase.position.set(0, 0.63, -0.12);
+    bike.add(crankcase);
+
+    const fuelTank = new THREE.Mesh(new THREE.SphereGeometry(0.48, 20, 14), tankPaint);
+    fuelTank.scale.set(0.78, 0.72, 1.28);
+    fuelTank.position.set(0, 1.38, 0.05);
+    fuelTank.castShadow = true;
+    bike.add(fuelTank);
+    const tankStripe = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.018, 6, 24, Math.PI), gold);
+    tankStripe.rotation.x = Math.PI / 2;
+    tankStripe.position.set(0, 1.38, 0.05);
+    bike.add(tankStripe);
+
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.2, 0.92), rubber);
+    seat.position.set(0, 1.22, -0.61);
+    seat.castShadow = true;
+    bike.add(seat);
+
+    const headHousing = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.2, 20), chrome);
+    headHousing.rotation.x = Math.PI / 2;
+    headHousing.position.set(0, 1.4, 0.94);
+    bike.add(headHousing);
+    const headlamp = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.205, 20), headlampGlass);
+    headlamp.rotation.x = Math.PI / 2;
+    headlamp.position.set(0, 1.4, 1.04);
+    bike.add(headlamp);
+
+    addRod([-0.16, 0.58, 1.08], [-0.2, 1.35, 0.5], 0.045, chrome);
+    addRod([0.16, 0.58, 1.08], [0.2, 1.35, 0.5], 0.045, chrome);
+    const handlebar = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.06, 0.06), chrome);
+    handlebar.position.set(0, 1.48, 0.48);
+    bike.add(handlebar);
+    [-0.48, 0.48].forEach((side) => {
+      const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.2, 10), rubber);
+      grip.rotation.z = Math.PI / 2;
+      grip.position.set(side, 1.48, 0.48);
+      bike.add(grip);
+    });
+
+    [-0.22, 0.22].forEach((side) => {
+      addRod([side, 1.06, -0.55], [side, 0.58, -1.05], 0.035, chrome);
+    });
+    const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.14, 1.2, 16), chrome);
+    exhaust.rotation.x = Math.PI / 2;
+    exhaust.position.set(0.34, 0.57, -0.56);
+    bike.add(exhaust);
+
+    const sidePanel = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.38, 0.48), tankPaint);
+    sidePanel.position.set(0.31, 1.0, -0.55);
+    bike.add(sidePanel);
+    const sideBadge = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.14, 0.34), gold);
+    sideBadge.position.set(0.36, 1.02, -0.55);
+    bike.add(sideBadge);
+    const tailLamp = new THREE.Mesh(
+      new THREE.BoxGeometry(0.2, 0.18, 0.12),
+      new THREE.MeshStandardMaterial({ color: '#b91c1c', emissive: '#7f1d1d', emissiveIntensity: 0.5 })
+    );
+    tailLamp.position.set(0, 1.18, -1.1);
+    bike.add(tailLamp);
+
+    bike.position.set(x, 0, z);
+    bike.rotation.y = Math.PI;
+    scene.add(bike);
+    animated.motorbike = bike;
+    interactables.push({
+      id: 'ride_motorbike',
+      x,
+      z,
+      radius: 4,
+      label: 'Ride Bullet 650',
+      type: 'motorbike',
+    });
+  }
+
+  addThar(-12.5, 103);
+  addMotorbike(-7.8, 103);
   ['#f8fafc', '#e2e8f0', '#ffffff', '#cbd5e1', '#f8fafc', '#94a3b8'].forEach((c, i) => {
-    if (i === 1) addThar(35.4, 65);
-    else addCar(31 + i * 4.4, 65, c, 0);
+    addCar(31 + i * 4.4, 65, c, 0);
   });
   // North Parking near Gate 1
   addPath(44, -104, 24, 14, asphaltMat, 0.05);
