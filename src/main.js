@@ -7,6 +7,10 @@ import { BUILDINGS, CAMPUS_BOUNDS, ZONES } from './campusData.js';
 import { drawMinimap, drawFullMap } from './minimap.js';
 import { createChessController } from './chessUI.js';
 import { sound } from './audio.js';
+import { inject } from '@vercel/analytics';
+
+// Initialize Vercel Analytics
+inject();
 
 // ===== DOM ELEMENTS =====
 const canvas = document.getElementById('game-canvas');
