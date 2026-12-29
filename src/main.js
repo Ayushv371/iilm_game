@@ -43,9 +43,43 @@ const lockLabel = document.getElementById('lock-label');
 const btnCam = document.getElementById('btn-cam');
 const camLabel = document.getElementById('cam-label');
 const btnFull = document.getElementById('btn-full');
+const btnDevice = document.getElementById('btn-device');
+const deviceLabel = document.getElementById('device-label');
+
+// Device picker & mobile touch controls
+const pickDesktop = document.getElementById('pick-desktop');
+const pickMobile = document.getElementById('pick-mobile');
+const controlsDesktop = document.getElementById('controls-desktop');
+const controlsMobile = document.getElementById('controls-mobile');
+const touchControls = document.getElementById('touch-controls');
+const joystickZone = document.getElementById('joystick-zone');
+const joystickKnob = document.getElementById('joystick-knob');
+const touchInteract = document.getElementById('touch-interact');
+const touchRun = document.getElementById('touch-run');
+const touchJump = document.getElementById('touch-jump');
+
+// Auto-detect touch/narrow screen as initial selection
+let isMobileMode =
+  window.matchMedia?.('(pointer: coarse)').matches ||
+  window.innerWidth <= 820;
+
+function applyDeviceMode(mobile) {
+  isMobileMode = mobile;
+  pickDesktop.classList.toggle('active', !mobile);
+  pickMobile.classList.toggle('active', mobile);
+  controlsDesktop.classList.toggle('hidden', mobile);
+  controlsMobile.classList.toggle('hidden', !mobile);
+  document.body.classList.toggle('is-mobile', mobile);
+  touchControls.classList.toggle('hidden', !mobile || !started);
+  deviceLabel.textContent = mobile ? 'Touch: On' : 'Touch: Off';
+}
+applyDeviceMode(isMobileMode);
+
+pickDesktop.addEventListener('click', () => applyDeviceMode(false));
+pickMobile.addEventListener('click', () => applyDeviceMode(true));
 
 // Blur HUD buttons after click so Spacebar never accidentally activates a button!
-[btnMap, closeMapBtn, btnMute, btnLock, btnCam, btnFull].forEach((b) => {
+[btnMap, closeMapBtn, btnMute, btnLock, btnCam, btnFull, btnDevice].forEach((b) => {
   b?.addEventListener('mouseup', () => b.blur());
 });
 
@@ -539,9 +573,163 @@ startBtn.addEventListener('click', () => {
   started = true;
   startScreen.classList.add('hidden');
   hud.classList.remove('hidden');
+  touchControls.classList.toggle('hidden', !isMobileMode);
   sound.ensure();
-  showToast('Welcome to IILM University! Press [Backspace] to toggle Mouse Lock.', 4200);
+  showToast(
+    isMobileMode
+      ? 'Use left joystick to move & swipe right side to look!'
+      : 'Welcome to IILM University! Press [Backspace] to toggle Mouse Lock.',
+    4200
+  );
 });
+
+btnDevice.addEventListener('click', () => {
+  applyDeviceMode(!isMobileMode);
+  showToast(isMobileMode ? 'Mobile / Tablet touch controls enabled' : 'Desktop keyboard & mouse mode');
+});
+
+// ===== TOUCH JOYSTICK, LOOK SWIPE & ACTION BUTTONS =====
+const touchMove = { x: 0, y: 0 };
+let joyId = null;
+let joyOrigin = { x: 0, y: 0 };
+let touchRunHeld = false;
+
+joystickZone.addEventListener(
+  'touchstart',
+  (e) => {
+    if (joyId !== null) return;
+    const t = e.changedTouches[0];
+    joyId = t.identifier;
+    const rect = joystickZone.getBoundingClientRect();
+    joyOrigin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    updateJoystick(t.clientX, t.clientY);
+    e.preventDefault();
+  },
+  { passive: false }
+);
+
+function updateJoystick(cx, cy) {
+  const maxR = 46;
+  let dx = cx - joyOrigin.x;
+  let dy = cy - joyOrigin.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist > maxR) {
+    dx = (dx / dist) * maxR;
+    dy = (dy / dist) * maxR;
+  }
+  joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+  touchMove.x = dx / maxR;
+  touchMove.y = -dy / maxR; // up is positive forward
+}
+
+joystickZone.addEventListener(
+  'touchmove',
+  (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyId) {
+        updateJoystick(t.clientX, t.clientY);
+        e.preventDefault();
+        break;
+      }
+    }
+  },
+  { passive: false }
+);
+
+function resetJoystick(e) {
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyId) {
+      joyId = null;
+      touchMove.x = 0;
+      touchMove.y = 0;
+      joystickKnob.style.transform = 'translate(0, 0)';
+      break;
+    }
+  }
+}
+joystickZone.addEventListener('touchend', resetJoystick);
+joystickZone.addEventListener('touchcancel', resetJoystick);
+
+// Swipe on canvas to look around (multi-touch safe alongside joystick!)
+let lookId = null;
+let lastTouchLook = { x: 0, y: 0 };
+
+canvas.addEventListener(
+  'touchstart',
+  (e) => {
+    if (!started || chessUI.isOpen()) return;
+    if (lookId === null && e.changedTouches.length > 0) {
+      const t = e.changedTouches[0];
+      lookId = t.identifier;
+      lastTouchLook = { x: t.clientX, y: t.clientY };
+    }
+  },
+  { passive: true }
+);
+
+canvas.addEventListener(
+  'touchmove',
+  (e) => {
+    if (!started || chessUI.isOpen()) return;
+    for (const t of e.changedTouches) {
+      if (t.identifier === lookId) {
+        const dx = t.clientX - lastTouchLook.x;
+        const dy = t.clientY - lastTouchLook.y;
+        lastTouchLook = { x: t.clientX, y: t.clientY };
+        yaw -= dx * 0.007;
+        pitch = THREE.MathUtils.clamp(pitch + dy * 0.005, 0.08, 0.85);
+        e.preventDefault();
+        break;
+      }
+    }
+  },
+  { passive: false }
+);
+
+function endLook(e) {
+  for (const t of e.changedTouches) {
+    if (t.identifier === lookId) {
+      lookId = null;
+      break;
+    }
+  }
+}
+canvas.addEventListener('touchend', endLook);
+canvas.addEventListener('touchcancel', endLook);
+
+// Touch action buttons
+touchJump.addEventListener(
+  'touchstart',
+  (e) => {
+    e.preventDefault();
+    if (player.grounded && !dialogueOpen && !chessUI.isOpen() && mapModal.classList.contains('hidden')) {
+      player.vy = 7.4;
+      player.grounded = false;
+      sound.playJump();
+    }
+  },
+  { passive: false }
+);
+
+touchRun.addEventListener(
+  'touchstart',
+  (e) => {
+    e.preventDefault();
+    touchRunHeld = !touchRunHeld;
+    touchRun.classList.toggle('active', touchRunHeld);
+  },
+  { passive: false }
+);
+
+touchInteract.addEventListener(
+  'touchstart',
+  (e) => {
+    e.preventDefault();
+    if (dialogueOpen) closeDialogue();
+    else tryInteract();
+  },
+  { passive: false }
+);
 
 btnMap.addEventListener('click', () => toggleMap());
 closeMapBtn.addEventListener('click', () => toggleMap(false));
@@ -607,20 +795,21 @@ function animate() {
     !chessUI.isOpen() &&
     mapModal.classList.contains('hidden')
   ) {
-    let moveF = 0;
-    let moveR = 0;
+    let moveF = touchMove.y;
+    let moveR = touchMove.x;
     if (keys['KeyW'] || keys['ArrowUp']) moveF += 1;
     if (keys['KeyS'] || keys['ArrowDown']) moveF -= 1;
     if (keys['KeyD'] || keys['ArrowRight']) moveR += 1;
     if (keys['KeyA'] || keys['ArrowLeft']) moveR -= 1;
 
     const len = Math.hypot(moveF, moveR);
-    if (len > 0) {
+    if (len > 0.08) {
+      const mag = Math.min(1, len);
       moveF /= len;
       moveR /= len;
-      const running = !!(keys['ShiftLeft'] || keys['ShiftRight']);
-      const speed = running ? 13.5 : 7.8;
-      speedRatio = running ? 1.5 : 0.9;
+      const running = !!(keys['ShiftLeft'] || keys['ShiftRight'] || touchRunHeld || (isMobileMode && mag > 0.85));
+      const speed = (running ? 13.5 : 7.8) * mag;
+      speedRatio = (running ? 1.5 : 0.9) * mag;
 
       const sinY = Math.sin(yaw);
       const cosY = Math.cos(yaw);
@@ -783,11 +972,15 @@ function animate() {
     if (activeInteract) {
       interactLabel.textContent = activeInteract.label;
       interactPrompt.classList.remove('hidden');
+      touchInteract.textContent = activeInteract.label;
+      touchInteract.classList.remove('hidden');
     } else {
       interactPrompt.classList.add('hidden');
+      touchInteract.classList.add('hidden');
     }
   } else {
     interactPrompt.classList.add('hidden');
+    touchInteract.classList.add('hidden');
   }
 
   if (started) {

@@ -21,17 +21,39 @@
         <h1>IILM Campus Quest</h1>
         <p class="start-sub">
           Explore the red-brick campus from Gate 3 to the Engineering Block —
-          play giant chess, visit the Library &amp; Temples, grab chai at the
-          Cafeteria, and complete your Freshers’ Orientation.
+          play giant chess, visit the Library &amp; Temples, check the
+          Cafeteria/Mess menu, and step inside every floor.
         </p>
-        <div class="controls-grid">
+
+        <div class="device-picker">
+          <div class="device-picker-label">Choose your device</div>
+          <div class="device-options">
+            <button type="button" id="pick-desktop" class="device-btn active">
+              <span class="device-icon">💻</span>
+              <span>Desktop / Laptop</span>
+            </button>
+            <button type="button" id="pick-mobile" class="device-btn">
+              <span class="device-icon">📱</span>
+              <span>Mobile / Tablet</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="controls-desktop" class="controls-grid">
           <div><kbd>WASD</kbd> Move</div>
           <div><kbd>Shift</kbd> Run</div>
           <div><kbd>Space</kbd> Jump</div>
           <div><kbd>E</kbd> Interact</div>
           <div><kbd>M</kbd> Map</div>
-          <div><kbd>Mouse</kbd> Look</div>
+          <div><kbd>⌫</kbd> Mouse Lock</div>
         </div>
+
+        <div id="controls-mobile" class="controls-grid mobile-summary hidden">
+          <div><strong>Left Stick</strong> Move</div>
+          <div><strong>Swipe Screen</strong> Look</div>
+          <div><strong>Tap Buttons</strong> Jump / Run / Interact</div>
+        </div>
+
         <button id="start-btn" class="start-btn">Enter Campus</button>
       </div>
     </div>
@@ -81,6 +103,9 @@
           <button id="btn-cam" class="hud-btn" title="Switch Camera View">
             <span id="cam-label">Camera: Std</span>
           </button>
+          <button id="btn-device" class="hud-btn" title="Switch Desktop / Mobile Controls">
+            <span id="device-label">Touch: Off</span>
+          </button>
           <button id="btn-full" class="hud-btn" title="Toggle Full Screen">
             <span>Full Screen</span>
           </button>
@@ -118,6 +143,22 @@
 
       <!-- Floor Switcher (visible inside multi-floor buildings) -->
       <div id="floor-switcher" class="floor-switcher hidden"></div>
+
+      <!-- Mobile / Tablet Touch Controls (visible in mobile mode) -->
+      <div id="touch-controls" class="touch-controls hidden">
+        <div id="joystick-zone" class="joystick-zone">
+          <div id="joystick-base" class="joystick-base">
+            <div id="joystick-knob" class="joystick-knob"></div>
+          </div>
+        </div>
+        <div class="touch-actions">
+          <button type="button" id="touch-interact" class="touch-btn touch-interact hidden">Use</button>
+          <div class="touch-row">
+            <button type="button" id="touch-run" class="touch-btn touch-run">Run</button>
+            <button type="button" id="touch-jump" class="touch-btn touch-jump">Jump</button>
+          </div>
+        </div>
+      </div>
 
       <!-- Bottom-Right Key Badges -->
       <div class="key-badges">
